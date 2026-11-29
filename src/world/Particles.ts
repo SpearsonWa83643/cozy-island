@@ -15,6 +15,8 @@ interface FieldCfg {
 /** Ambient biome particles (falling leaves, snow, fireflies, pollen/dust) in a box that follows the player. */
 class Field {
   mesh: THREE.InstancedMesh;
+  /** hide when every particle is at ~zero scale; armed by Game after the load-time warm-up */
+  idleHide = false;
   private p: Float32Array; private ph: Float32Array; private active: number;
   private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler(); private s = new THREE.Vector3(); private v = new THREE.Vector3();
   constructor(public cfg: FieldCfg, private rnd: () => number) {
@@ -33,6 +35,7 @@ class Field {
   update(dt: number, t: number, cx: number, cz: number, w: Float32Array) {
     if (this.cfg.gate) { const on = this.cfg.gate() > 0.002; this.mesh.visible = on; if (!on) return; }
     const H = 18, Y = this.cfg.maxY - this.cfg.minY;
+    let any = false;
     for (let i = 0; i < this.active; i++) {
       const k = i * 3, ph = this.ph[i];
       // local coords in [-1,1] box (xz) and [0,1] (y)
@@ -55,6 +58,7 @@ class Field {
       // fade out near box edges to hide wrapping
       const ox = (wx - cx) / H, oz = (wz - cz) / H;
       sc *= Math.min(1, (1 - Math.abs(ox)) * 5) * Math.min(1, (1 - Math.abs(oz)) * 5);
+      if (sc > 1e-4) any = true;
       this.v.set(wx, wy, wz);
       const sp = this.cfg.spin;
       if (sp === 0) this.q.setFromEuler(this.e.set(0, ph, 0));
@@ -62,7 +66,13 @@ class Field {
       this.s.setScalar(Math.max(0.0001, sc * this.cfg.size));
       this.mesh.setMatrixAt(i, this.m.compose(this.v, this.q, this.s));
     }
-    this.mesh.instanceMatrix.needsUpdate = true;
+    // polish (Nov 28): a field whose biome isn't around (snow, leaves, mist, fireflies at the meadow spawn) had every
+    // particle at ~zero scale but was still drawn (culling off) and re-uploaded each frame; hide it until one shows.
+    // Positions keep updating, so it reappears in place the same frame its biome weight rises.
+    // Not armed until first play: the field stays shown through the load-time warm-up so its pipeline is compiled.
+    if (!this.idleHide) any = true;
+    this.mesh.visible = any;
+    if (any) this.mesh.instanceMatrix.needsUpdate = true;
   }
 }
 
@@ -108,5 +118,7 @@ export class Particles {
     for (const c of cfgs) { const f = new Field(c, rnd); this.fields.push(f); this.group.add(f.mesh); }
   }
   setQuality(high: boolean) { for (const f of this.fields) f.setQuality(high); }
+  /** let empty fields hide (call once the load-time shader warm-up has compiled them) */
+  armIdleHide() { for (const f of this.fields) f.idleHide = true; }
   update(dt: number, t: number, center: THREE.Vector3) { for (const f of this.fields) f.update(dt, t, center.x, center.z, this.w); }
 }

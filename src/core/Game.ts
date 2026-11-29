@@ -378,6 +378,7 @@ export class Game {
     loader.set(1, undefined, 'Ready!');
     loader.hide();
     this.ready = true;
+    this.particles.armIdleHide();
     this.renderer.renderer.setAnimationLoop(() => this.frame());
     void this.warmCave();
   }
