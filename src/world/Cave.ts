@@ -36,6 +36,7 @@ export class Cave {
   itemSpots: { id: FoodId; x: number; y: number; z: number }[] = [];
   mole = { x: 0, z: 0, y: 0, up: 0, look: 0, joy: 0, fed: 0 };
   bats: Bat[] = [];
+  private batFrames = 0;
   private batMesh!: THREE.InstancedMesh; private outBats!: THREE.InstancedMesh; private fish!: THREE.InstancedMesh; private beetles!: THREE.InstancedMesh;
   private beetleS: { x: number; z: number; a: number; t: number }[] = [];
   private moleObj = new THREE.Group(); private moleBody = new THREE.Group();
@@ -364,7 +365,15 @@ export class Cave {
       // bats circling the entrance (only when near)
       const near = Math.hypot(p.x - this.mouth.x, p.z - this.mouth.z) < 45;
       this.outBats.visible = near;
-      if (near) for (let i = 0; i < 4; i++) {
+      // polish (Nov 29): the bats circle the mouth (r <= 5.4 m, 3.5-4.7 m up), so one static sphere lets them be
+      // culled when the entrance is off screen; culling starts after the first frames (load-time compile), and far
+      // away they no longer re-upload their matrices every frame
+      if (near && !this.outBats.frustumCulled && ++this.batFrames > 3) {
+        this.outBats.boundingSphere = new THREE.Sphere(new THREE.Vector3(this.mouth.x + this.dir.x * 2, this.mouth.y + 4.1, this.mouth.z + this.dir.z * 2), 7);
+        this.outBats.frustumCulled = true;
+      }
+      if (!near) return;
+      for (let i = 0; i < 4; i++) {
         const a = t * (0.7 + i * 0.13) + i * 1.6, r = 3 + i * 0.8;
         v.set(this.mouth.x + Math.cos(a) * r + this.dir.x * 2, this.mouth.y + 3.5 + Math.sin(t * 2 + i) * 0.6 + i * 0.3, this.mouth.z + Math.sin(a) * r + this.dir.z * 2);
         const flap = 0.35 + Math.abs(Math.sin(t * 14 + i)) * 0.9;

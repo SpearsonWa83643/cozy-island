@@ -115,6 +115,12 @@ export class HotSpring {
       this.steam.setMatrixAt(i, this.m.compose(this.p, this.q, this.s.set(sc * 1.3, sc, sc * 1.3)));
     }
     this.steam.instanceMatrix.needsUpdate = true;
+    // polish (Nov 29): puffs stay within ~3.6 m of the pool and up to 3.7 m above the water, so one static sphere lets
+    // the steam be culled when the spring is off screen (Blossom Isle shown, spring behind you); after the first frames
+    if (!this.steam.frustumCulled && this.t > 0.1) {
+      this.steam.boundingSphere = new THREE.Sphere(new THREE.Vector3(P.x + 0.3, this.water + 1.9, P.z + 0.15), 5.6);
+      this.steam.frustumCulled = true;
+    }
   }
 
   /** is this point soaking in the pool? */
