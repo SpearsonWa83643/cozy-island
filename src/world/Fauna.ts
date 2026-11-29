@@ -478,18 +478,18 @@ class School {
 }
 
 // ---------- winged things (butterflies, birds): body + two hinged wings, all instanced ----------
+// Polish (Nov 29): both wings share one instanced mesh (right wing at 2i, left at 2i+1, mirrored by a -1 x scale in its
+// matrix, the same flip the old mirrored left-wing geometry made), so each flock is 2 draws instead of 3 (+ shadow pass).
 class Flyers {
-  body: THREE.InstancedMesh; lw: THREE.InstancedMesh; rw: THREE.InstancedMesh; active: number;
-  private M = new THREE.Matrix4(); private W = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler(); private one = new THREE.Vector3(1, 1, 1); private v = new THREE.Vector3();
+  body: THREE.InstancedMesh; wings: THREE.InstancedMesh; active: number;
+  private M = new THREE.Matrix4(); private W = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler(); private one = new THREE.Vector3(1, 1, 1); private mir = new THREE.Vector3(-1, 1, 1); private v = new THREE.Vector3();
   constructor(bodyGeo: THREE.BufferGeometry, wingGeo: THREE.BufferGeometry, mat: THREE.Material, wingMat: THREE.Material, public count: number, colors: string[], rnd: Rnd, shadows: boolean) {
-    const lgeo = wingGeo.clone(); lgeo.scale(-1, 1, 1);
     this.body = new THREE.InstancedMesh(bodyGeo, mat, count);
-    this.lw = new THREE.InstancedMesh(lgeo, wingMat, count);
-    this.rw = new THREE.InstancedMesh(wingGeo, wingMat, count);
-    for (const m of [this.body, this.lw, this.rw]) { m.frustumCulled = false; m.castShadow = shadows; }
+    this.wings = new THREE.InstancedMesh(wingGeo, wingMat, count * 2);
+    for (const m of [this.body, this.wings]) { m.frustumCulled = false; m.castShadow = shadows; }
     for (let i = 0; i < count; i++) {
       const c = new THREE.Color(colors[Math.floor(rnd() * colors.length)]);
-      this.lw.setColorAt(i, c); this.rw.setColorAt(i, c); this.body.setColorAt(i, c.clone().lerp(new THREE.Color('#ffffff'), 0.2));
+      this.wings.setColorAt(2 * i, c); this.wings.setColorAt(2 * i + 1, c); this.body.setColorAt(i, c.clone().lerp(new THREE.Color('#ffffff'), 0.2));
     }
     this.active = count;
   }
@@ -499,13 +499,16 @@ class Flyers {
     this.body.setMatrixAt(i, this.M);
     this.q.setFromEuler(this.e.set(0, 0, flap));
     this.W.compose(this.v.set(wingX, 0, 0), this.q, this.one).premultiply(this.M);
-    this.rw.setMatrixAt(i, this.W);
+    this.wings.setMatrixAt(2 * i, this.W);
     this.q.setFromEuler(this.e.set(0, 0, -flap));
-    this.W.compose(this.v.set(-wingX, 0, 0), this.q, this.one).premultiply(this.M);
-    this.lw.setMatrixAt(i, this.W);
+    this.W.compose(this.v.set(-wingX, 0, 0), this.q, this.mir).premultiply(this.M);
+    this.wings.setMatrixAt(2 * i + 1, this.W);
   }
-  setActive(n: number) { this.active = n; this.body.count = this.lw.count = this.rw.count = n; }
-  commit() { this.body.instanceMatrix.needsUpdate = this.lw.instanceMatrix.needsUpdate = this.rw.instanceMatrix.needsUpdate = true; }
+  /** wing colour of flyer i */
+  colorAt(i: number, c: THREE.Color) { this.wings.getColorAt(2 * i, c); return c; }
+  get meshes() { return [this.body, this.wings]; }
+  setActive(n: number) { this.active = n; this.body.count = n; this.wings.count = n * 2; }
+  commit() { this.body.instanceMatrix.needsUpdate = this.wings.instanceMatrix.needsUpdate = true; }
 }
 
 interface Bird { friend: boolean; slot: number; hunger: number; fed: number; joy: number; id: number; ret: boolean; x: number; y: number; z: number; yaw: number; pitch: number; state: 0 | 1 | 2 | 3; cx: number; cz: number; R: number; alt: number; ang: number; w: number; tx: number; tz: number; timer: number; ph: number; }
@@ -575,7 +578,7 @@ export class Fauna {
   /** coat colour of this animal (instanced colour), if it has one */
   colorOf(ref: FriendRef): string | null {
     const c = new THREE.Color();
-    if (ref.species === 'bird') { const i = this.birdState.indexOf(ref.a as Bird); if (i < 0 || !this.birds.lw.instanceColor) return null; this.birds.lw.getColorAt(i, c); return '#' + c.getHexString(); }
+    if (ref.species === 'bird') { const i = this.birdState.indexOf(ref.a as Bird); if (i < 0 || !this.birds.wings.instanceColor) return null; this.birds.colorAt(i, c); return '#' + c.getHexString(); }
     for (const h of this.herds) if (h.k.name === ref.species) { const i = h.agents.indexOf(ref.a as Agent); if (i < 0 || !h.mesh.instanceColor) return null; h.mesh.getColorAt(i, c); return '#' + c.getHexString(); }
     return null;
   }
@@ -611,7 +614,7 @@ export class Fauna {
     const birdWing = new THREE.PlaneGeometry(0.42, 0.2); birdWing.rotateX(-Math.PI / 2); birdWing.translate(0.21, 0, 0);
     const wingMat = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.8, flatShading: true });
     this.birds = new Flyers(birdBody, birdWing, mat, wingMat, 16, ['#f4f4f0', '#5a8fd8', '#e05a4a', '#f2c84a', '#8a6a4a', '#f4f4f0'], rnd, true);
-    this.group.add(this.birds.body, this.birds.lw, this.birds.rw);
+    this.group.add(...this.birds.meshes);
     for (let i = 0; i < 16; i++) {
       const a = rnd() * 6.28, d = rnd() * 30;
       this.birdState.push({ friend: false, slot: 0, hunger: 0, fed: 0, joy: 0, id: agentIds++, ret: false, x: 0, y: 20, z: 0, yaw: 0, pitch: 0, state: 0, cx: Math.cos(a) * d, cz: Math.sin(a) * d, R: 8 + rnd() * 18, alt: 14 + rnd() * 12, ang: rnd() * 6.28, w: (0.25 + rnd() * 0.25) * (rnd() < 0.5 ? 1 : -1), tx: 0, tz: 0, timer: 5 + rnd() * 25, ph: rnd() * 10 });
@@ -621,7 +624,7 @@ export class Fauna {
     const flyWing = new THREE.CircleGeometry(0.085, 6); flyWing.rotateX(-Math.PI / 2); flyWing.translate(0.075, 0, 0.01);
     const flyWingMat = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.6, emissive: '#222222' });
     this.flies = new Flyers(flyBody, flyWing, mat, flyWingMat, 34, ['#ffb02e', '#7fc8ff', '#ffffff', '#ff7eb6', '#ffe14d', '#b98cff'], rnd, false);
-    this.group.add(this.flies.body, this.flies.lw, this.flies.rw);
+    this.group.add(...this.flies.meshes);
     for (let i = 0; i < 34; i++) this.flyState.push({ x: 0, y: -50, z: 0, yaw: 0, hx: 0, hy: -50, hz: 0, ph: rnd() * 10, spook: 0 });
     // Foxes in Autumn Grove: added last with their own seed so every other animal's spawn + saved ids stay the same
     const fox: Kind = { name: 'fox', geo: foxGeo(), count: 4, low: 0.75, biomes: [Biome.Autumn], h: [0.9, 9], speed: 1.5, flee: 5.2, fleeDist: 4.5, anim: 'pounce', homeR: 7 };
