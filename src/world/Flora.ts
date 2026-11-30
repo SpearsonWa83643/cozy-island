@@ -156,8 +156,22 @@ export class Flora {
   private physics: Physics;
   private trunks = new Map<string, ReturnType<Physics['addCylinder']>>();
 
-  constructor(physics: Physics, spawn: THREE.Vector2) {
+  /** trees/cacti kept out of the spawn camera's view (tests / debug): see `inSpawnView` */
+  spawnViewCleared: { name: string; x: number; z: number }[] = [];
+
+  /**
+   * @param spawnYaw the camera rig's starting yaw. Polish (Nov 30): a tall plant standing between the player and the
+   * starting camera (a pine ~3 m in front of the lens at the meadow spawn) filled the bottom of the very first view
+   * on every load. Trees and cacti in that corridor still use the exact same random draws (so every other plant
+   * stays where it was) but are written at zero scale and get no collider, spot or AO.
+   */
+  constructor(physics: Physics, spawn: THREE.Vector2, spawnYaw = 0.6) {
     this.physics = physics;
+    const vx = Math.sin(spawnYaw), vz = Math.cos(spawnYaw);
+    const inSpawnView = (x: number, z: number, r: number) => {
+      const dx = x - spawn.x, dz = z - spawn.y, along = dx * vx + dz * vz;
+      return along > 0 && along < 11 && Math.abs(dx * vz - dz * vx) < 1.2 + r * 0.5;
+    };
     const rnd = mulberry32(42);
     const mat = floraMaterial();
     const matDouble = floraMaterial({ side: THREE.DoubleSide });
@@ -207,10 +221,12 @@ export class Flora {
           const y = spec.y !== undefined ? spec.y : h - 0.05;
           p3.set(x, y, z);
           e.set(spec.tilt ? (rnd() - 0.5) * 0.4 : 0, rnd() * 6.28, spec.tilt ? (rnd() - 0.5) * 0.4 : 0);
-          q.setFromEuler(e); s3.setScalar(sc);
+          const hide = (spec.collide === 'trunk' || spec.collide === 'cactus') && inSpawnView(x, z, r);
+          q.setFromEuler(e); s3.setScalar(hide ? 0 : sc);
           im.setMatrixAt(placed, m4.compose(p3, q, s3));
           const br = 0.88 + rnd() * 0.24;
           im.setColorAt(placed, tint.setRGB(br, br, br * (0.95 + rnd() * 0.1)));
+          if (hide) { this.spawnViewCleared.push({ name: spec.name, x, z }); placed++; continue; }
           if (spec.collide === 'trunk') {
             const col = physics.addCylinder(x, h + 1, z, 1, 0.28 * sc);
             this.trunks.set(spotKey(x, z), col);
