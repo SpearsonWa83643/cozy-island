@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
-import { float, hash, instanceIndex, sin, time, uniform, vec3 } from 'three/tsl';
+import { float, hash, instanceIndex, sin, time, uniform, vec3, vertexColor } from 'three/tsl';
+import { dayU } from '../world/Sky';
 import { Baker } from '../world/Baker';
 import { heightAt } from '../world/Terrain';
 import { mulberry32 } from '../world/noise';
@@ -542,10 +543,14 @@ export class Dress {
   private buildWinter(_t: Theme) {
     const rnd = mulberry32(1201); const sp = this.g.player.position;
     this.patch.copy(sp).add(new THREE.Vector3(2, 0, -4));
+    // polish (Nov 30): lit only by the sun + sky, the white snow drifts and snowmen read blue-grey, darker than the
+    // snowy ground they stand on (drifts looked like stepping stones); a daylight-scaled self-light from their own
+    // vertex colour lifts the white parts and leaves the coal hat, eyes and buttons dark. Fades out at night.
+    const snowMat = (roughness: number) => { const m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness }); m.emissiveNode = vertexColor().mul(dayU).mul(0.34); return m; };
     const patches = this.scatterAround(sp, 14, 2, 20, rnd);
-    this.placeInstanced(snowPatchGeo(), new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.85 }), patches, -0.03, false);
+    this.placeInstanced(snowPatchGeo(), snowMat(0.85), patches, -0.03, false);
     const men = this.scatterAround(this.patch, 6, 1, 9, rnd);
-    const sm = this.placeInstanced(snowmanGeo(), new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.55 }), men, -0.02);
+    const sm = this.placeInstanced(snowmanGeo(), snowMat(0.55), men, -0.02);
     this.markReact(sm, 'snowman', men, 1.0);
     this.addFx('snow', 36, ['#ffffff']);
   }
