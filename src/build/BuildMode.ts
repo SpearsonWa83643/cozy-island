@@ -6,7 +6,7 @@ import type { System } from '../core/System';
 import { heightAt, type Terrain } from '../world/Terrain';
 import { makeBlock, makeFence, makeFlowerPot, makeLamp, makeRoundTree, mat } from '../world/Models';
 import { mulberry32 } from '../world/noise';
-import { pumpkinGeo, faceGeo, flowerboxGeo, sunflowerGeo, haybaleGeo, snowmanGeo, cornucopiaGeo, xmastreeGeo, giftGeo, skyLanternGeo, heartBalloonGeo, chickGeo } from '../theme/Dress';
+import { pumpkinGeo, faceGeo, flowerboxGeo, sunflowerGeo, haybaleGeo, snowmanGeo, snowMaterial, cornucopiaGeo, xmastreeGeo, giftGeo, skyLanternGeo, heartBalloonGeo, chickGeo } from '../theme/Dress';
 import { theme, THEMES } from '../theme/theme';
 const SEASONAL = new Set(Object.values(THEMES).flatMap((t) => t.build));
 
@@ -284,7 +284,8 @@ function wrap(geo: THREE.BufferGeometry) { const g = new THREE.Group(); const m 
 function makeFlowerBox() { return wrap(flowerboxGeo()); }
 function makeSunflower() { return wrap(sunflowerGeo()); }
 function makeHaybale() { return wrap(haybaleGeo()); }
-function makeSnowman() { return wrap(snowmanGeo()); }
+// same daylight self-light as the winter dress snowmen, so a placed snowman matches them and the snow (Dec 1)
+function makeSnowman() { const g = wrap(snowmanGeo()); (g.children[0] as THREE.Mesh).material = snowMaterial(0.55); return g; }
 function makeCornucopia() { return wrap(cornucopiaGeo()); }
 function makeXmasTree() { return wrap(xmastreeGeo()); }
 function makeGift() { return wrap(giftGeo()); }

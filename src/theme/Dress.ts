@@ -66,6 +66,17 @@ interface Ghost { obj: THREE.Group; home: THREE.Vector3; ph: number; giggleT: nu
 interface Bat { cx: number; cz: number; y: number; r: number; sp: number; ph: number; }
 interface Candy { x: number; y: number; z: number; alive: boolean; t: number; }
 
+/**
+ * Material for white snow props (drifts, snowmen, the buildable snowman). Lit only by the sun + sky they read
+ * blue-grey, darker than the snowy ground; a daylight-scaled self-light from their own vertex colour lifts the
+ * white parts and leaves the coal hat, eyes and buttons dark. Fades out at night (polish Nov 30 / Dec 1).
+ */
+export function snowMaterial(roughness = 0.55) {
+  const m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness });
+  m.emissiveNode = vertexColor().mul(dayU).mul(0.34);
+  return m;
+}
+
 export class Dress {
   group = new THREE.Group();
   ghosts: Ghost[] = [];
@@ -546,11 +557,10 @@ export class Dress {
     // polish (Nov 30): lit only by the sun + sky, the white snow drifts and snowmen read blue-grey, darker than the
     // snowy ground they stand on (drifts looked like stepping stones); a daylight-scaled self-light from their own
     // vertex colour lifts the white parts and leaves the coal hat, eyes and buttons dark. Fades out at night.
-    const snowMat = (roughness: number) => { const m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness }); m.emissiveNode = vertexColor().mul(dayU).mul(0.34); return m; };
     const patches = this.scatterAround(sp, 14, 2, 20, rnd);
-    this.placeInstanced(snowPatchGeo(), snowMat(0.85), patches, -0.03, false);
+    this.placeInstanced(snowPatchGeo(), snowMaterial(0.85), patches, -0.03, false);
     const men = this.scatterAround(this.patch, 6, 1, 9, rnd);
-    const sm = this.placeInstanced(snowmanGeo(), snowMat(0.55), men, -0.02);
+    const sm = this.placeInstanced(snowmanGeo(), snowMaterial(0.55), men, -0.02);
     this.markReact(sm, 'snowman', men, 1.0);
     this.addFx('snow', 36, ['#ffffff']);
   }
