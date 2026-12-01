@@ -71,14 +71,15 @@ try {
     const el = document.getElementById('load-timing');
     const text = el?.textContent ?? '';
     const marks = window.__loadTiming?.marks ?? {};
-    const msMatch = text.match(/(\d+)\s*ms/);
+    // the first row ("module") is legitimately 0 ms (the mark is set as the entry module starts), so take the largest value
+    const msAll = [...text.matchAll(/(\d+)\s*ms/g)].map((m) => +m[1]);
     return {
       hasOverlay: !!el,
       text,
       pointerEvents: el ? getComputedStyle(el).pointerEvents : null,
       marks,
       enabled: !!window.__loadTiming?.enabled,
-      positiveMs: msMatch ? +msMatch[1] : 0,
+      positiveMs: msAll.length ? Math.max(...msAll) : 0,
     };
   });
   console.log('overlay text:\n' + info.text);

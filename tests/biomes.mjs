@@ -30,7 +30,7 @@ const shots = [
   ['10-autumn', [24, -8, 1.2, 1.0, 0.3, 9]],
   ['11-tropical', ['beach', 21, 27, 0.8, -2.3, 0.3, 10]],
   ['12-desert', [-27, 6, -1.5, 1.4, 0.3, 11]],
-  ['13-marsh', [-12, 18.5, 0, 3.1, 0.42, 11]],
+  ['13-marsh', [-20, 34, 0.8, -2.3, 0.42, 11]], // marsh centre is (-15, 31) after ISLAND_SCALE; the pond (-13.8, 28.8, r 6.3) lies in view
 ];
 for (const [name, cfg] of shots) {
   if (only.length && !only.some((o) => name.includes(o))) continue;
