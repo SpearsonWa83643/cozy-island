@@ -60,7 +60,11 @@ export function seasonGround(mask: any, n: any) {
   const gc = groundCol;
   const tl = dot(gc, LUM).max(0.05);
   const recol = clamp(gc.mul(lum.div(tl).mul(0.6).add(0.4)).div(vc.max(0.04)), 0, 8);
-  const k = groundK.mul(mask).mul(smoothstep(-0.55, 0.15, n.add(groundK.mul(0.3))));
+  // polish (Dec 1): the bare patches between snow used to be the full summer-green vertex colour, which read as vivid
+  // blurry green smudges on the snow (winter/christmas). They now keep a frost floor that scales with the ground
+  // strength (winter 0.9 → bare patches ~45% frosted, autumn 0.45 → ~20%, summer 0.15 → ~7%), so grass still shows
+  // through the snow, just muted.
+  const k = groundK.mul(mask).mul(smoothstep(-0.55, 0.15, n.add(groundK.mul(0.3))).max(groundK.mul(0.5)));
   return mix(vec3(1), recol, k);
 }
 
