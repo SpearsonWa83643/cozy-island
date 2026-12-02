@@ -392,7 +392,15 @@ export class Flora {
     const fMat = new THREE.MeshStandardNodeMaterial({ flatShading: true });
     const hk = attribute('head', 'float');
     const sg = new THREE.Color('#4f9a43');
-    fMat.colorNode = mix(vec3(sg.r, sg.g, sg.b).div(instanceColor), vec3(1), hk);
+    // polish Dec 2 (winter): under snow the meadow flowers become snowdrops — heads fade to frost white (a hint of
+    // their colour stays), stems to a frosty sage, and they sit a bit lower in the snow. Driven by the shared snowK
+    // uniform, so no extra pipelines and other seasons are unchanged (snowK = 0).
+    const sw = new THREE.Color('#7d9a86'), drop = new THREE.Color('#f2f6ff');
+    const stemCol = mix(vec3(sg.r, sg.g, sg.b), vec3(sw.r, sw.g, sw.b), snowK);
+    const headCol = mix(vec3(1), vec3(drop.r, drop.g, drop.b).div(instanceColor), snowK.mul(0.72));
+    fMat.colorNode = mix(stemCol.div(instanceColor), headCol, hk);
+    const fpl = positionLocal;
+    fMat.positionNode = vec3(fpl.x, fpl.y.mul(float(1).sub(snowK.mul(0.3))), fpl.z);
     fMat.roughnessNode = mix(float(1), float(0.6), hk);
     const flowers = new THREE.InstancedMesh(flowerGeo, fMat, N);
     const sets: Record<number, string[]> = {
