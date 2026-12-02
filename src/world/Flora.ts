@@ -57,13 +57,16 @@ export function floraMaterial(opts: { rough?: number; side?: THREE.Side } = {}) 
   // bark vs leaf: greens get SSS; trunks get deeper contrast
   const green = smoothstep(0.02, 0.12, vc.y.sub(vc.x.max(vc.z)));
   const barkMul = mix(vec3(0.78, 0.7, 0.62), vec3(1.05, 1.04, 1.0), green);
-  m.colorNode = vec3(grain).mul(seasonFoliage()).mul(barkMul);
+  const season = seasonFoliage();
+  m.colorNode = vec3(grain).mul(season).mul(barkMul);
   // rim light + fake foliage translucency / SSS (canopy glows when looking toward the sun)
   const vdir = normalize(pw.sub(cameraPosition));
   const rim = pow(float(1).sub(clamp(dot(normalView, positionViewDirection), 0, 1)), 2.6);
   const back = pow(clamp(dot(vdir, sunDirU), 0, 1), 2.4).mul(sway.min(1));
   const sss = green.mul(back.mul(0.72).add(rim.mul(0.22))).add(rim.mul(0.08));
-  m.emissiveNode = vc.mul(sss).mul(dayU);
+  // polish Dec 2: the glow takes the seasonal leaf colour (it used the raw summer-green vertex colour, so autumn
+  // canopies and frosted/snow-capped winter trees glowed lime green when facing the sun)
+  m.emissiveNode = vc.mul(season).mul(sss).mul(dayU);
   m.maskNode = occlusionMask();
   m.maskShadowNode = bool(true); // shadows stay solid
   return m;

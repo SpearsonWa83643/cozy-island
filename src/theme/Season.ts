@@ -38,7 +38,10 @@ export const waterK = uniform(0);
 const LUM = vec3(0.3, 0.59, 0.11);
 /** colour multiplier for vertex-coloured foliage: recolours green leaves (keeping their light/dark), frosts tops */
 export function seasonFoliage() {
-  const vc = vertexColor();
+  // polish Dec 2: vertexColor() is a vec4 node; dot() with the vec3 LUM padded LUM with w = 1.0, so `lum` came out
+  // ~1 too bright and the recolour/frost multipliers hit their clamps (washed-out autumn, lime "winter" canopies).
+  // Use the rgb part. (seasonGround below was tuned against the padded value and is left as is.)
+  const vc = vertexColor().rgb;
   const lum = dot(vc, LUM);
   const green = smoothstep(0.02, 0.12, vc.y.sub(vc.x.max(vc.z)));
   const n = mx_noise_float(positionWorld.mul(0.22));

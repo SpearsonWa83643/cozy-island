@@ -97,7 +97,7 @@ const winter: Theme = {
   ui: { accent: '#6a9fd8', accentDark: '#3a6aa0', panel: 'rgba(240,248,255,.9)', ink: '#2a3a50' },
   music: 'classic', soundscape: 'winter', ambience: { owls: 0.2, wind: 0.4 }, dress: 'winter',
   critters: { bats: false, ghosts: false }, collectibles: { candy: false, wear: [] }, build: ['snowman'],
-  season: { leaf: ['#4e7a62', '#5c8670', '#6a8e7c'], leafK: 0.5, snow: 0.9, grass: '#d8f0e8', ground: '#eef3fa', groundK: 0.9, water: ['#b8e8f0', '#4aa0c8', '#1a4a7a'], waterK: 0.85 },
+  season: { leaf: ['#8aa298', '#9aaea6', '#7c968c'], leafK: 0.75, snow: 0.9, grass: '#d8f0e8', ground: '#eef3fa', groundK: 0.9, water: ['#b8e8f0', '#4aa0c8', '#1a4a7a'], waterK: 0.85 },
 };
 
 const halloween: Theme = {
