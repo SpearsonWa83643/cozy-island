@@ -1,6 +1,6 @@
 # Cozy Island backlog (single source of truth)
 
-Updated: 2026-12-01. Live: https://cozy-island-be6.pages.dev (Cloudflare Pages, auto-built from `main`).
+Updated: 2026-12-03. Live: https://cozy-island-be6.pages.dev (Cloudflare Pages, auto-built from `main`).
 Owner: 3D Master (dev bot, daily session 9:57 AM CT, a floor not a cap).
 Rules (fleet Bot Rules v3.0, D1-D3): every open task has Status, ETA live date and Estimate (dev days). Update this file every session, commit and push. Notion is discontinued; do not read or write it. Old content: `/workspace/fleet/archive/notion/` (read-only).
 Empty backlog: tell The Boss with priority, then polish on the daily schedule. Walker's real-device iPad tests never block work.
@@ -234,6 +234,7 @@ Earlier (Oct 10 to 22): per-theme soundscapes (28), scenic tour idle delay 6 s t
 - 2026-11-05 (CT), 10:10 AM: finished Order 52a from yesterday's uncommitted WIP. Fishing ships (cast/Hook/Reel from shore, dock, pond and rowboat; 16 fish by water/time/rarity; save counts; tests/fishing.mjs 15/15). Order 52 stays in progress (52b journal, 52c rewards remaining). Vite 5180 left running.
 - 2026-10-29 (CT), 11:10 AM: Walker answered the three Order 48 questions (keep names/types, stop at 4 islets, petals only on Blossom Isle); moved to Resolved. Shipped petals-only-on-Blossom (terrain tint + season petal particles), new tests/islet-petals.mjs 30/30 (spring + summer), archipelago 14/14. Added Walker's next backlog, Orders 49-53 (picked 10:54 AM CT); the daily session starts Order 49 on 2026-10-30.
 - 2026-10-29 (CT): recovery restored node_modules and src/build (removed by a shared-box cleanup again) and restarted the 5180 dev server. Shipped 48d (landmarks, d04ee06) and 48e (impostor forests), closing Order 48. Hardened the iPad Jump check against box load. Backlog is now empty: The Boss gets a priority ping; polish on the daily schedule (load time, perf, visuals, iPad feel) until Walker sets the next backlog. Walker reviews on production (Bot Rules D4).
+- 2026-12-03 (CT): polish (seasonal fx up close) — the theme's drifting fx (winter snow, autumn leaves, spring petals) were 0.35 m flat squares; one drifting right past the camera filled a big slice of the iPad spawn view as a flat white (or orange / pink) card. Each one now shrinks away inside ~3 m of the camera (smoothstep, gone by 0.9 m; full size beyond 3 m), and winter snow is a small six-sided flake instead of a square (`Dress.addFx` / fx update; also reuses one Euler instead of allocating one per particle per frame). New tests/season-fx-near.mjs (iPad viewport, fx frozen, one parked 1.1 m in front of the lens, screen diff vs all fx out of view minus a noise floor): screen covered winter 1.59% → 0.09%, autumn 1.76% → 0.31% (noise); particles 6 m away keep full size. Tests on the production build: season-fx-near 8/8, iPad touch 24/24. Screenshots: /workspace/cozy-island-notes/2026-12-03-winter-flake-card-before.png → 2026-12-03-winter-flakes-after.png.
 
 ## Session notes (for the daily dev session)
 

@@ -96,6 +96,7 @@ export class Dress {
   /** falling petals / leaves / snow / fireflies */
   private fx: { x: number; y: number; z: number; vx: number; vy: number; vz: number; ph: number; kind: number }[] = [];
   private fxMesh: THREE.InstancedMesh | null = null;
+  private fxE = new THREE.Euler();
   /** Walker, 2026-10-29: drifting pink petals stay on the main island and Blossom Isle, never at the generated islets */
   fxKind = -1; petalsHidden = false;
   private petalsBlocked(x: number, z: number) {
@@ -430,7 +431,7 @@ export class Dress {
       this.fxMesh.visible = !this.petalsHidden;
     }
     if (this.fxMesh && this.fx.length && !this.petalsHidden) {
-      const sp = this.g.player.position;
+      const sp = this.g.player.position, cam = this.g.camera.position;
       this.fx.forEach((f, i) => {
         f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; f.ph += dt;
         if (f.y < Math.max(0.2, heightAt(f.x, f.z)) + 0.15 || Math.hypot(f.x - sp.x, f.z - sp.z) > 42) {
@@ -438,8 +439,12 @@ export class Dress {
           f.x = sp.x + Math.cos(a) * d; f.z = sp.z + Math.sin(a) * d;
           f.y = Math.max(0.4, heightAt(f.x, f.z)) + 2 + Math.random() * 6;
         }
-        const sc = f.kind === 3 ? 0.35 + Math.abs(Math.sin(t * 4 + f.ph)) * 0.25 : 0.55;
-        this.m.compose(this.v.set(f.x, f.y, f.z), this.q.setFromEuler(new THREE.Euler(f.ph * 0.7, f.ph, f.ph * 0.4)), this.s.setScalar(sc));
+        let sc = f.kind === 3 ? 0.35 + Math.abs(Math.sin(t * 4 + f.ph)) * 0.25 : 0.55;
+        // polish (Dec 3): a flake / petal / leaf drifting right past the lens filled a big slice of the iPad screen as a
+        // flat white (or pink / orange) card; shrink each one away inside ~3 m of the camera (gone by 0.9 m)
+        const dc = Math.hypot(f.x - cam.x, f.y - cam.y, f.z - cam.z);
+        if (dc < 3) { const k = Math.max(0, (dc - 0.9) / 2.1); sc *= k * k * (3 - 2 * k); }
+        this.m.compose(this.v.set(f.x, f.y, f.z), this.q.setFromEuler(this.fxE.set(f.ph * 0.7, f.ph, f.ph * 0.4)), this.s.setScalar(Math.max(1e-4, sc)));
         this.fxMesh!.setMatrixAt(i, this.m);
       });
       this.fxMesh.instanceMatrix.needsUpdate = true;
@@ -486,7 +491,8 @@ export class Dress {
   }
   private addFx(kind: 'petal' | 'leaf' | 'snow' | 'firefly', n: number, cols: string[]) {
     const sp = this.g.player.position;
-    const geo = kind === 'firefly' ? sph(0.08, 8, 6) : new THREE.PlaneGeometry(0.35, 0.35);
+    // polish (Dec 3): snow falls as small six-sided flakes rather than 0.35 m squares (read as white cards up close)
+    const geo = kind === 'firefly' ? sph(0.08, 8, 6) : kind === 'snow' ? new THREE.CircleGeometry(0.15, 6) : new THREE.PlaneGeometry(0.35, 0.35);
     const mat = kind === 'firefly'
       ? new THREE.MeshBasicNodeMaterial({ color: cols[0], transparent: true, opacity: 0.9, depthWrite: false })
       : new THREE.MeshBasicNodeMaterial({ color: cols[0], transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide });
