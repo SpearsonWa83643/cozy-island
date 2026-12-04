@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
-import { float, length, smoothstep, uv } from 'three/tsl';
+import { color, float, length, smoothstep, uv } from 'three/tsl';
+import { nightTint } from './Sky';
 import { Biome, BIOME_COUNT } from './Biomes';
 import { biomeWeights, heightAt } from './Terrain';
 import { mulberry32 } from './noise';
@@ -88,6 +89,7 @@ export class Particles {
     const leafGeo = new THREE.PlaneGeometry(1, 0.7);
     const leafMat = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.8 });
     const snowMat = new THREE.MeshBasicNodeMaterial({ color: '#ffffff' });
+    snowMat.colorNode = nightTint.mul(color('#ffffff')); // polish (Dec 3): moonlit grey at night, not glowing white
     const glowMat = new THREE.MeshBasicNodeMaterial({ color: new THREE.Color(3.2, 2.6, 0.9) });
     const moteMat = new THREE.MeshBasicNodeMaterial({ transparent: true, opacity: 0.7, depthWrite: false });
     const mistGeo = new THREE.PlaneGeometry(1, 1); mistGeo.rotateX(-Math.PI / 2);
@@ -97,6 +99,7 @@ export class Particles {
     const rainK = () => W.rain * (1 - W.shelter), snowK = () => W.snow * (1 - W.shelter);
     this.rainMat = new THREE.MeshBasicNodeMaterial({ color: '#cbd6e6', transparent: true, opacity: 0.5, depthWrite: false, fog: true });
     const flakeMat = new THREE.MeshBasicNodeMaterial({ color: '#f6f9ff', fog: true });
+    flakeMat.colorNode = nightTint.mul(color('#f6f9ff'));
     const cfgs: FieldCfg[] = [
       // weather (Order 50): long thin rain streaks; soft drifting snowfall
       { name: 'rain', count: 1400, low: 0.45, geo: new THREE.BoxGeometry(0.014, 0.62, 0.014), mat: this.rainMat, gate: rainK,

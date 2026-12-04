@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
-import { float, hash, instanceIndex, sin, time, uniform, vec3, vertexColor } from 'three/tsl';
-import { dayU } from '../world/Sky';
+import { color, float, hash, instanceIndex, sin, time, uniform, vec3, vertexColor } from 'three/tsl';
+import { dayU, nightTint } from '../world/Sky';
 import { Baker } from '../world/Baker';
 import { heightAt } from '../world/Terrain';
 import { mulberry32 } from '../world/noise';
@@ -496,6 +496,7 @@ export class Dress {
     const mat = kind === 'firefly'
       ? new THREE.MeshBasicNodeMaterial({ color: cols[0], transparent: true, opacity: 0.9, depthWrite: false })
       : new THREE.MeshBasicNodeMaterial({ color: cols[0], transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide });
+    if (kind !== 'firefly') (mat as THREE.MeshBasicNodeMaterial).colorNode = nightTint.mul(color(cols[0])); // dim at night
     for (let i = 0; i < n; i++) {
       const a = Math.random() * 6.28, d = 3 + Math.random() * 30;
       const x = sp.x + Math.cos(a) * d, z = sp.z + Math.sin(a) * d;
