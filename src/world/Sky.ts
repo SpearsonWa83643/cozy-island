@@ -24,7 +24,9 @@ export const skyU = {
 export const dayU = uniform(1);
 /** polish (Dec 3): unlit white/pastel drifting fx (snow, petals) multiply by this so they dim to a moonlit blue-grey
  * at night instead of glowing pure white against the dark ground (1 by day) */
-export const nightTint = mix(vec3(0.5, 0.56, 0.72), vec3(1, 1, 1), dayU.sub(0.2).div(0.8).clamp(0, 1));
+/** 0 at full night, 1 by day (dayU remapped from its 0.2..1 range) */
+export const dayK = dayU.sub(0.2).div(0.8).clamp(0, 1);
+export const nightTint = mix(vec3(0.5, 0.56, 0.72), vec3(1, 1, 1), dayK);
 export const skyDirs = { sun: uniform(SUN_DIR.clone()), moon: uniform(MOON_DIR.clone()) };
 
 /** Stylized gradient sky dome with a soft sun (and, when themed, a big friendly moon + stars). Follows the camera. */

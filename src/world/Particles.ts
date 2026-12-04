@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
-import { color, float, length, smoothstep, uv } from 'three/tsl';
-import { nightTint } from './Sky';
+import { color, float, length, materialColor, materialOpacity, mix, smoothstep, uv } from 'three/tsl';
+import { dayK, nightTint } from './Sky';
 import { Biome, BIOME_COUNT } from './Biomes';
 import { biomeWeights, heightAt } from './Terrain';
 import { mulberry32 } from './noise';
@@ -95,9 +95,16 @@ export class Particles {
     const mistGeo = new THREE.PlaneGeometry(1, 1); mistGeo.rotateX(-Math.PI / 2);
     const mistMat = new THREE.MeshBasicNodeMaterial({ color: '#eef4f0', transparent: true, depthWrite: false, fog: true });
     mistMat.opacityNode = smoothstep(float(0.5), float(0.05), length(uv().sub(0.5))).mul(0.16);
+    // polish (Dec 4): the other unlit fx (marsh mist, dust motes, rain streaks) take the same moonlit tint at night
+    mistMat.colorNode = nightTint.mul(materialColor);
+    moteMat.colorNode = nightTint.mul(materialColor); // per-instance colours still multiply on top
     const W = this.weather;
     const rainK = () => W.rain * (1 - W.shelter), snowK = () => W.snow * (1 - W.shelter);
     this.rainMat = new THREE.MeshBasicNodeMaterial({ color: '#cbd6e6', transparent: true, opacity: 0.5, depthWrite: false, fog: true });
+    // rain is a translucent overlay on the whole view, so it dims harder (tint squared, a bit thinner) to read as moonlit
+    // streaks rather than a white curtain; materialColor keeps the theme's runtime rain tint (Game.applyTheme)
+    this.rainMat.colorNode = nightTint.mul(nightTint).mul(materialColor);
+    this.rainMat.opacityNode = materialOpacity.mul(mix(float(0.65), float(1), dayK));
     const flakeMat = new THREE.MeshBasicNodeMaterial({ color: '#f6f9ff', fog: true });
     flakeMat.colorNode = nightTint.mul(color('#f6f9ff'));
     const cfgs: FieldCfg[] = [
