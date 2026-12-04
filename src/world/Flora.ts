@@ -462,7 +462,8 @@ export class Flora {
     const tip = uv().y;
     // richer tip→root: cooler dark base, brighter sunlit tip; slight warm lift mid-blade
     material.colorNode = mix(mix(vec3(0.68, 0.78, 0.52), vec3(0.95, 1.08, 0.72), tip), vec3(1.18, 1.22, 0.88), tip.mul(tip)).mul(grassTint);
-    material.emissiveNode = grassTint.mul(tip.mul(tip).mul(0.07));
+    // polish (Dec 4): the tip lift follows the daylight like the foliage glow, so blade tips do not glow at night
+    material.emissiveNode = grassTint.mul(tip.mul(tip).mul(0.07)).mul(dayU);
     const pl = positionLocal;
     const sway = sin(time.mul(1.8).add(pl.x.mul(0.35)).add(pl.z.mul(0.25))).mul(0.08)
       .add(sin(time.mul(3.1).add(pl.x.mul(1.3))).mul(0.025)).mul(windStrength);
