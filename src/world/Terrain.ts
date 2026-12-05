@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { attribute, cameraPosition, time, float, floor, fract, dot, mx_noise_float, positionWorld, sin, smoothstep, step, vec2, vec3 } from 'three/tsl';
+import { attribute, cameraPosition, time, float, floor, fract, dot, mx_noise_float, positionWorld, sin, smoothstep, step, vec3 } from 'three/tsl';
 import { Biome, BiomeField, BIOME_COUNT } from './Biomes';
 import { seasonGround } from '../theme/Season';
 
@@ -211,7 +211,14 @@ export class Terrain {
     const lush = float(1).add(mk.w.mul(0.06));
     mat.colorNode = vec3(detail).mul(lush).mul(seasonGround(mk.w, n2));
     const cell = floor(pw.mul(13));
-    const hsh = fract(sin(dot(cell.xz.add(cell.y).add(floor(cameraPosition.xz.mul(1.5))), vec2(12.9898, 78.233))).mul(43758.5453));
+    // polish (Dec 5): this used to be fract(sin(dot(cell.xz + cell.y, …))): adding cell.y to both axes gave every cell
+    // along x + y = const / z + y = const the same value, so on slopes the glints lined up into dotted white diagonal
+    // streaks down Alpine Peak. A sin-free 3D hash (Hoskins hash13) of the whole cell scatters them; the camera cell
+    // term still re-rolls them as you move (the twinkle).
+    const cc = floor(cameraPosition.xz.mul(1.5));
+    const h3 = fract(cell.add(vec3(cc.x.mul(7), cc.y.mul(11), cc.x.add(cc.y).mul(3))).mul(0.1031));
+    const h3b = h3.add(dot(h3, h3.zyx.add(31.32)));
+    const hsh = fract(h3b.x.add(h3b.y).mul(h3b.z));
     const glint = step(0.99, hsh).mul(mk.y.mul(0.8).add(mk.x.mul(0.12)));
     // underwater caustics: two drifting noise ridges multiplied → dancing light net on the reef shelf
     const cuv = pw.xz.mul(0.9);
