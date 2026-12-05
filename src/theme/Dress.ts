@@ -489,6 +489,20 @@ export class Dress {
     mesh.count = pts.length; mesh.castShadow = cast; this.group.add(mesh);
     return mesh;
   }
+  /** like placeInstanced (no shadow) but each instance tilts to the terrain slope, for flat ground cover (drifts) */
+  private placeOnSlope(geo: THREE.BufferGeometry, mat: THREE.Material, pts: { x: number; z: number; r: number; s: number }[], yOff = 0) {
+    const mesh = new THREE.InstancedMesh(geo, mat, Math.max(1, pts.length));
+    const up = new THREE.Vector3(0, 1, 0), n = new THREE.Vector3(), tilt = new THREE.Quaternion(), e = 0.6;
+    pts.forEach((p, i) => {
+      n.set(heightAt(p.x - e, p.z) - heightAt(p.x + e, p.z), 2 * e, heightAt(p.x, p.z - e) - heightAt(p.x, p.z + e)).normalize();
+      tilt.setFromUnitVectors(up, n);
+      this.q.setFromEuler(new THREE.Euler(0, p.r, 0)).premultiply(tilt);
+      this.m.compose(this.v.set(p.x, heightAt(p.x, p.z) + yOff, p.z), this.q, this.s.setScalar(p.s));
+      mesh.setMatrixAt(i, this.m);
+    });
+    mesh.count = pts.length; mesh.castShadow = false; this.group.add(mesh);
+    return mesh;
+  }
   private addFx(kind: 'petal' | 'leaf' | 'snow' | 'firefly', n: number, cols: string[]) {
     const sp = this.g.player.position;
     // polish (Dec 3): snow falls as small six-sided flakes rather than 0.35 m squares (read as white cards up close)
@@ -565,7 +579,7 @@ export class Dress {
     // snowy ground they stand on (drifts looked like stepping stones); a daylight-scaled self-light from their own
     // vertex colour lifts the white parts and leaves the coal hat, eyes and buttons dark. Fades out at night.
     const patches = this.scatterAround(sp, 14, 2, 20, rnd);
-    this.placeInstanced(snowPatchGeo(), snowMaterial(0.85), patches, -0.03, false);
+    this.placeOnSlope(snowPatchGeo(), snowMaterial(0.85), patches, -0.035).name = 'snowDrifts';
     const men = this.scatterAround(this.patch, 6, 1, 9, rnd);
     const sm = this.placeInstanced(snowmanGeo(), snowMaterial(0.55), men, -0.02);
     this.markReact(sm, 'snowman', men, 1.0);
@@ -811,10 +825,18 @@ export function haybaleGeo() {
   b.add(cyl(0.39, 0.39, 0.08, 12), '#c49840', [-0.28, 0.35, 0], [0, 0, Math.PI / 2]);
   return b.build();
 }
+/**
+ * Winter snow drift: a lumpy cluster of low domes (upper hemispheres) whose rims sit just under y = 0, so the outline
+ * meets the ground instead of floating as a flat disc with a hard polygon edge (polish Dec 5). Placed tilted to the
+ * slope by `Dress.placeOnSlope`.
+ */
 export function snowPatchGeo() {
   const b = new Baker();
-  b.add(sph(0.55, 10, 6), '#f4f8ff', [0, 0.05, 0], [0, 0, 0], [1.6, 0.18, 1.3]);
-  b.add(sph(0.3, 8, 5), '#ffffff', [0.35, 0.04, 0.15], [0, 0, 0], [1.2, 0.15, 1]);
+  const dome = (r: number, w: number, h: number) => new THREE.SphereGeometry(r, w, h, 0, Math.PI * 2, 0, Math.PI / 2);
+  b.add(dome(0.55, 12, 4), '#f4f8ff', [0, -0.012, 0], [0, 0, 0], [1.45, 0.22, 1.15]);
+  b.add(dome(0.38, 10, 3), '#f7faff', [0.55, -0.014, 0.22], [0, 0.6, 0], [1.25, 0.2, 0.9]);
+  b.add(dome(0.32, 10, 3), '#f7faff', [-0.5, -0.016, -0.25], [0, -0.4, 0], [1.2, 0.2, 1]);
+  b.add(dome(0.24, 8, 3), '#ffffff', [0.12, -0.01, -0.42], [0, 0, 0], [1.3, 0.24, 1]);
   return b.build();
 }
 export function snowmanGeo() {
