@@ -470,12 +470,26 @@ export class Dress {
 
   // ---- shared helpers for seasonal dress ----
   private landOk(x: number, z: number) { return heightAt(x, z) > 0.45; }
-  private scatterAround(sp: THREE.Vector3, n: number, r0: number, r1: number, rnd: () => number) {
+  /**
+   * Random spots in a ring around `sp`. Polish (Dec 5): solid props (`clear` > 0, their footprint radius) re-draw a
+   * spot (up to 6 tries) that lands inside one of the island's plants (0.45 x its AO radius: trunks, bushes,
+   * sunflowers, rocks) or on another prop from the same call, so a meadow sunflower no longer stands through a
+   * snowman and hay bales / umbrellas don't sit inside bushes. Ground cover (drifts, leaf piles) passes 0.
+   */
+  private scatterAround(sp: THREE.Vector3, n: number, r0: number, r1: number, rnd: () => number, clear = 0.3) {
     const out: { x: number; z: number; r: number; s: number }[] = [];
+    const ao = clear > 0 ? this.g.flora.aoPoints.filter((a) => Math.hypot(a.x - sp.x, a.z - sp.z) < r1 + 2) : [];
+    const free = (x: number, z: number, s: number) => clear <= 0
+      || (!ao.some((a) => Math.hypot(a.x - x, a.z - z) < a.r * 0.45 + clear * s)
+        && !out.some((o) => Math.hypot(o.x - x, o.z - z) < clear * (s + o.s) + 0.2));
     for (let i = 0; i < n; i++) {
-      const a = rnd() * 6.28, d = r0 + rnd() * (r1 - r0);
-      const x = sp.x + Math.cos(a) * d, z = sp.z + Math.sin(a) * d;
-      if (this.landOk(x, z)) out.push({ x, z, r: rnd() * 6.28, s: 0.75 + rnd() * 0.5 });
+      for (let k = 0; k < 6; k++) {
+        const a = rnd() * 6.28, d = r0 + rnd() * (r1 - r0);
+        const x = sp.x + Math.cos(a) * d, z = sp.z + Math.sin(a) * d;
+        const r = rnd() * 6.28, s = 0.75 + rnd() * 0.5;
+        if (!this.landOk(x, z)) break; // sea / beach: skip this prop, as before
+        if (free(x, z, s)) { out.push({ x, z, r, s }); break; }
+      }
     }
     return out;
   }
@@ -564,7 +578,7 @@ export class Dress {
   private buildAutumn(_t: Theme) {
     const rnd = mulberry32(903); const sp = this.g.player.position;
     this.patch.copy(sp).add(new THREE.Vector3(-3, 0, 5));
-    const piles = this.scatterAround(this.patch, 14, 1, 10, rnd);
+    const piles = this.scatterAround(this.patch, 14, 1, 10, rnd, 0);
     this.placeInstanced(leafPileGeo(), new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.75 }), piles, -0.04, false);
     const bales = this.scatterAround(this.patch, 8, 2, 12, rnd);
     const hay = this.placeInstanced(haybaleGeo(), new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.7 }), bales, -0.02);
@@ -578,7 +592,7 @@ export class Dress {
     // polish (Nov 30): lit only by the sun + sky, the white snow drifts and snowmen read blue-grey, darker than the
     // snowy ground they stand on (drifts looked like stepping stones); a daylight-scaled self-light from their own
     // vertex colour lifts the white parts and leaves the coal hat, eyes and buttons dark. Fades out at night.
-    const patches = this.scatterAround(sp, 14, 2, 20, rnd);
+    const patches = this.scatterAround(sp, 14, 2, 20, rnd, 0);
     this.placeOnSlope(snowPatchGeo(), snowMaterial(0.85), patches, -0.035).name = 'snowDrifts';
     const men = this.scatterAround(this.patch, 6, 1, 9, rnd);
     const sm = this.placeInstanced(snowmanGeo(), snowMaterial(0.55), men, -0.02);
@@ -594,7 +608,7 @@ export class Dress {
     const corns = this.scatterAround(this.patch, 4, 1, 6, rnd);
     const c = this.placeInstanced(cornucopiaGeo(), new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.55 }), corns, -0.02);
     this.markReact(c, 'cornucopia', corns, 0.5);
-    const piles = this.scatterAround(this.patch, 10, 2, 12, rnd);
+    const piles = this.scatterAround(this.patch, 10, 2, 12, rnd, 0);
     this.placeInstanced(leafPileGeo(), new THREE.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.75 }), piles, -0.04, false);
     this.addFx('leaf', 24, ['#d4882a', '#c06020']);
   }
