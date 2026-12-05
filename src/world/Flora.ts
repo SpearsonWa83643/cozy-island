@@ -78,7 +78,10 @@ export function occlusionMask() {
   const tt = clamp(dot(p.sub(c), ct).div(dot(ct, ct).max(0.001)), 0, 1);
   const d = length(p.sub(c.add(ct.mul(tt))));
   const rad = mix(float(0.8), float(1.9), tt);
-  const fade = smoothstep(rad, rad.mul(0.5), d).mul(smoothstep(float(0.93), float(0.78), tt));
+  // polish (Dec 5): plants right beside the lens (off the camera→player line, e.g. a palm trunk across the bottom of
+  // the beach view or a canopy filling a corner on iPad) also dither out, fully within 1.2 m, none past 2.4 m
+  const lens = smoothstep(float(2.4), float(1.2), length(p.sub(c)));
+  const fade = smoothstep(rad, rad.mul(0.5), d).mul(smoothstep(float(0.93), float(0.78), tt)).max(lens);
   // interleaved gradient noise: even, low-clump dither
   const hash = fract(fract(dot(floor(screenCoordinate.xy), vec2(0.06711056, 0.00583715))).mul(52.9829189));
   return hash.greaterThan(fade.mul(0.92));
