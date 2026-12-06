@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
-import { attribute, cameraPosition, time, float, floor, fract, dot, mx_noise_float, positionWorld, sin, smoothstep, step, vec3 } from 'three/tsl';
+import { attribute, cameraPosition, time, float, floor, fract, dot, length, mx_noise_float, positionWorld, sin, smoothstep, step, vec3 } from 'three/tsl';
+import { glintU } from './Sky';
 import { Biome, BiomeField, BIOME_COUNT } from './Biomes';
 import { seasonGround } from '../theme/Season';
 
@@ -219,7 +220,13 @@ export class Terrain {
     const h3 = fract(cell.add(vec3(cc.x.mul(7), cc.y.mul(11), cc.x.add(cc.y).mul(3))).mul(0.1031));
     const h3b = h3.add(dot(h3, h3.zyx.add(31.32)));
     const hsh = fract(h3b.x.add(h3b.y).mul(h3b.z));
-    const glint = step(0.99, hsh).mul(mk.y.mul(0.8).add(mk.x.mul(0.12)));
+    // polish (Dec 6): glints are sun sparkles, so they follow the key light (Sky glintU: full by day, ~0.1 at golden hour,
+    // a faint moonlit 0.05 at night, dimmed under cloud) —
+    // they were a fixed emissive and covered Alpine Peak in pure-white specks at dusk and night. Each glint is also a
+    // round dot inside its cell (radius 0.42 of the cell; 1.5x as many cells sparkle to keep the density) instead of
+    // the whole 7.7 cm square (white confetti up close).
+    const dotK = step(length(fract(pw.xz.mul(13)).sub(0.5)), float(0.42)); // xz: a 3D ball cut by the slope banded the glints
+    const glint = step(0.985, hsh).mul(dotK).mul(mk.y.mul(0.8).add(mk.x.mul(0.12))).mul(glintU);
     // underwater caustics: two drifting noise ridges multiplied → dancing light net on the reef shelf
     const cuv = pw.xz.mul(0.9);
     const c1 = float(1).sub(mx_noise_float(vec3(cuv.x, cuv.y, time.mul(0.45))).abs()).pow(5);

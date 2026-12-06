@@ -22,6 +22,9 @@ export const skyU = {
 /** live sun / moon directions (Order 49: the day/night clock moves them along their arcs) */
 /** 0..1 daylight on the scene (1 by day, ~0.2 at night): scales fake glows (foliage SSS, clouds) so nights stay dark */
 export const dayU = uniform(1);
+/** polish (Dec 6): 0..1 strength of direct sun sparkle (terrain snow / sand glints): full by day, low at golden hour,
+ * a faint moonlit 0.05 at night, dimmed under cloud (set by Game each frame) */
+export const glintU = uniform(1);
 /** polish (Dec 3): unlit white/pastel drifting fx (snow, petals) multiply by this so they dim to a moonlit blue-grey
  * at night instead of glowing pure white against the dark ground (1 by day) */
 /** 0 at full night, 1 by day (dayU remapped from its 0.2..1 range) */

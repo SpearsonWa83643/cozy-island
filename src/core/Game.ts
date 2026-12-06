@@ -7,7 +7,7 @@ import { Renderer, type Quality } from '../render/Renderer';
 import { pregenerateWorld, type GenStats } from '../world/GenWorker';
 import { Terrain, heightAt, biomeWeights, surfaceAt, snowAt, type Surface, WORLD_SIZE } from '../world/Terrain';
 import { SHADOW_HALF, SHADOW_HALF_LOW } from '../world/config';
-import { createSky, skyFog, skyU, skyDirs, dayU, SKY_CLASSIC } from '../world/Sky';
+import { createSky, skyFog, skyU, skyDirs, dayU, glintU, SKY_CLASSIC } from '../world/Sky';
 import { TimeOfDay } from '../world/TimeOfDay';
 import { Weather } from '../world/Weather';
 import { Rainbow } from '../world/Rainbow';
@@ -676,6 +676,7 @@ export class Game {
     this.atmos.tod.copy(this.fog.color); this.atmos.todK = Math.max(n * 0.9, tw * 0.5);
     // fake glows (foliage translucency, cloud self-light) follow the daylight; SSS faces the actual key light
     dayU.value = 1 - n * 0.8; sunDirU.value.copy(T.lightDir);
+    glintU.value = Math.min(1, T.sunUp + 0.05 * T.moonUp); // sun sparkle on snow / sand follows the key light (emissive: small values still read bright on dark snow after sRGB)
     const cm = this.flora.cloudMat;
     if (cm) { cm.emissiveIntensity = 0.45 * (1 - n * 0.85); cm.emissive.set('#fff4ea'); if (tw > 0.001) cm.emissive.lerp(c.set('#ffb48a'), tw * 0.7); }
     gradeU.tod.value.setRGB(1, 1, 1).lerp(c.set(NIGHT.grade), n);
@@ -691,6 +692,7 @@ export class Game {
     this.fog.color.lerp(grey, k * 0.6); this.fog.near *= 1 - k * 0.35; this.fog.far *= 1 - k * (snow ? 0.42 : 0.35);
     skyFog.value.copy(this.fog.color);
     this.sun.intensity *= 1 - k * (snow ? 0.45 : 0.55); this.hemi.intensity *= 1 - k * 0.22;
+    glintU.value *= 1 - k * 0.7; // no hard sparkle under cloud
     gradeU.tod.value.lerp(c.set(snow ? '#e4e8f0' : '#b8c0cc'), k * 0.55); // flatter, cooler light under cloud
     skyU.sunGlow.value *= 1 - k * 0.8; skyU.stars.value *= 1 - k * 0.92; skyU.moon.value *= 1 - k * 0.75;
     const cm = this.flora.cloudMat; if (cm) cm.emissiveIntensity *= 1 - k * 0.45;
