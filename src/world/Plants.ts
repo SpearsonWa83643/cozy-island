@@ -196,6 +196,9 @@ export function lilyPad(rnd: Rnd): THREE.BufferGeometry {
   return b.build();
 }
 
+/** sway value that flags a flower bloom (petals / spikes) for the winter dry-out in Flora's shared material */
+export const BLOOM = 1.5;
+
 export function tallFlower(rnd: Rnd, kind: 'lupine' | 'sunflower' | 'foxglove'): THREE.BufferGeometry {
   const b = new Baker();
   const n = kind === 'sunflower' ? 1 + Math.floor(rnd() * 2) : 2 + Math.floor(rnd() * 3);
@@ -203,12 +206,13 @@ export function tallFlower(rnd: Rnd, kind: 'lupine' | 'sunflower' | 'foxglove'):
     const h = (kind === 'sunflower' ? 1.2 : 0.7) + rnd() * 0.4, x = (rnd() - 0.5) * 0.5, z = (rnd() - 0.5) * 0.5;
     const sway = (y: number) => Math.min(1, y / h);
     b.add(cyl(0.02, 0.03, h, 4), '#4f9a43', [x, h / 2, z], [0, 0, 0], 1, sway);
+    // polish (Dec 6): bloom parts carry sway = BLOOM (> 1, motion clamps to 1) so the flora shader can dry them in winter
     if (kind === 'sunflower') {
-      b.add(cyl(0.2, 0.2, 0.04, 10), '#ffcc2e', [x, h, z + 0.03], [1.2, 0, 0], 1, 1);
+      b.add(cyl(0.2, 0.2, 0.04, 10), '#ffcc2e', [x, h, z + 0.03], [1.2, 0, 0], 1, BLOOM);
       b.add(cyl(0.1, 0.1, 0.06, 8), '#6b4a2a', [x, h, z + 0.05], [1.2, 0, 0], 1, 1);
     } else {
       const col = kind === 'lupine' ? pick(rnd, ['#8a6bff', '#b98cff', '#ff8ac8', '#6b8cff']) : pick(rnd, ['#ff8ac8', '#ffb3d0', '#e06bd0']);
-      for (let k = 0; k < 5; k++) b.add(cone(0.07 - k * 0.008, 0.14, 5), col, [x, h - 0.3 + k * 0.1, z], [Math.PI, 0, 0], 1, 1);
+      for (let k = 0; k < 5; k++) b.add(cone(0.07 - k * 0.008, 0.14, 5), col, [x, h - 0.3 + k * 0.1, z], [Math.PI, 0, 0], 1, BLOOM);
     }
   }
   return b.build();

@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   attribute, bool, clamp, cos, dot, float, floor, fract, length, mix, positionLocal, positionWorld,
-  screenCoordinate, sin, smoothstep, time, uniform, uv, vec2, vec3, select, abs,
+  screenCoordinate, sin, smoothstep, step, time, uniform, uv, vec2, vec3, select, abs,
   mx_noise_float, normalize, cameraPosition, pow, normalView, positionViewDirection, vertexColor, instanceColor,
 } from 'three/tsl';
 import { mulberry32 } from './noise';
@@ -29,7 +29,7 @@ function swayed() {
     sin(t.mul(1.3).add(pl.x.mul(0.3)).add(pl.z.mul(0.2))).add(sin(t.mul(2.7).add(pl.x)).mul(0.3)),
     float(0),
     cos(t.mul(1.1).add(pl.z.mul(0.3))).mul(0.7),
-  ).mul(0.055).mul(sway).mul(windStrength);
+  ).mul(0.055).mul(sway.min(1)).mul(windStrength); // sway > 1 flags a bloom (Plants.BLOOM), same motion as 1
   return pl.add(wv);
 }
 
@@ -58,7 +58,14 @@ export function floraMaterial(opts: { rough?: number; side?: THREE.Side } = {}) 
   const green = smoothstep(0.02, 0.12, vc.y.sub(vc.x.max(vc.z)));
   const barkMul = mix(vec3(0.78, 0.7, 0.62), vec3(1.05, 1.04, 1.0), green);
   const season = seasonFoliage();
-  m.colorNode = vec3(grain).mul(season).mul(barkMul);
+  // polish (Dec 6, winter): the tall meadow / alpine flowers (sunflowers, lupines, foxgloves) kept their full summer
+  // yellow / purple / pink blooms standing in the snow. Under snow (shared snowK) their bloom parts (sway flag
+  // Plants.BLOOM) dry to a faded seed-head tan, keeping a hint of colour and their light / dark; other seasons and every
+  // other plant are unchanged (snowK = 0 or no flag), and the same material / pipeline is used.
+  const bloom = step(1.25, sway).mul(snowK);
+  const dried = vec3(0.52, 0.4, 0.27).mul(dot(vc.rgb, vec3(0.3, 0.59, 0.11)).mul(0.5).add(0.55));
+  const dryMul = clamp(mix(vc.rgb, dried, 0.85).div(vc.rgb.max(0.04)), 0, 8);
+  m.colorNode = vec3(grain).mul(mix(season, dryMul, bloom)).mul(barkMul);
   // rim light + fake foliage translucency / SSS (canopy glows when looking toward the sun)
   const vdir = normalize(pw.sub(cameraPosition));
   const rim = pow(float(1).sub(clamp(dot(normalView, positionViewDirection), 0, 1)), 2.6);
