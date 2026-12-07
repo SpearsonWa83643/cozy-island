@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { color, float, length, materialColor, materialOpacity, mix, smoothstep, uv } from 'three/tsl';
 import { dayK, nightTint } from './Sky';
+import { snowK as seasonSnowK } from '../theme/Season';
 import { Biome, BIOME_COUNT } from './Biomes';
 import { biomeWeights, heightAt } from './Terrain';
 import { mulberry32 } from './noise';
@@ -11,6 +12,8 @@ interface FieldCfg {
   fall: number; drift: number; minY: number; maxY: number; spin: number; size: number; glow?: boolean; colors?: string[];
   /** whole field hidden (no update, no draw) while this returns 0 */
   gate?: () => number;
+  /** share of the field's particles shown (0..1, e.g. thinner under snow); the rest stay at zero scale */
+  keep?: () => number;
 }
 
 /** Ambient biome particles (falling leaves, snow, fireflies, pollen/dust) in a box that follows the player. */
@@ -37,6 +40,7 @@ class Field {
     if (this.cfg.gate) { const on = this.cfg.gate() > 0.002; this.mesh.visible = on; if (!on) return; }
     const H = 18, Y = this.cfg.maxY - this.cfg.minY;
     let any = false;
+    const keepN = this.cfg.keep ? this.active * this.cfg.keep() : this.active;
     for (let i = 0; i < this.active; i++) {
       const k = i * 3, ph = this.ph[i];
       // local coords in [-1,1] box (xz) and [0,1] (y)
@@ -55,6 +59,7 @@ class Field {
       const wy = ground + this.cfg.minY + ly * Y;
       biomeWeights(wx, wz, w);
       let sc = this.cfg.weight(w, wx, wy, wz);
+      if (i >= keepN) sc = 0;
       if (this.cfg.glow) sc *= 0.6 + 0.4 * Math.max(0, Math.sin(t * 2.3 + ph * 7));
       // fade out near box edges to hide wrapping
       const ox = (wx - cx) / H, oz = (wz - cz) / H;
@@ -115,7 +120,9 @@ export class Particles {
         weight: () => snowK(), fall: 1.3, drift: 1.0, minY: 0, maxY: 13, spin: 1, size: 0.05 },
       { name: 'mist', count: 70, low: 0.4, geo: mistGeo, mat: mistMat, weight: (w) => Math.max(0, w[Biome.Marsh] - 0.25) * 1.4,
         fall: 0, drift: 0.35, minY: 0.15, maxY: 1.4, spin: 0, size: 7 },
+      // polish (Dec 7): under snow the Autumn Woods canopies are frosted, so only a few late leaves still fall
       { name: 'leaves', count: 220, low: 0.35, geo: leafGeo, mat: leafMat, weight: (w) => Math.max(0, w[Biome.Autumn] - 0.2) * 1.25,
+        keep: () => 1 - 0.8 * Math.min(1, seasonSnowK.value),
         fall: 0.7, drift: 1.4, minY: 0, maxY: 9, spin: 2.2, size: 0.16, colors: ['#e8562e', '#f2a12e', '#d9432a', '#f5c242'] },
       { name: 'snow', count: 600, low: 0.3, geo: new THREE.IcosahedronGeometry(1, 0), mat: snowMat,
         weight: (w, _x, y) => Math.max(0, w[Biome.Alpine] - 0.25) * 1.4 * Math.min(1, Math.max(0, (y - 1.5) / 3)), fall: 1.1, drift: 0.8, minY: 0, maxY: 12, spin: 1, size: 0.045 },

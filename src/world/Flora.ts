@@ -4,6 +4,7 @@ import {
   attribute, bool, clamp, cos, dot, float, floor, fract, length, mix, positionLocal, positionWorld,
   screenCoordinate, sin, smoothstep, step, time, uniform, uv, vec2, vec3, select, abs,
   mx_noise_float, normalize, cameraPosition, pow, normalView, positionViewDirection, vertexColor, instanceColor,
+  hash, instanceIndex,
 } from 'three/tsl';
 import { mulberry32 } from './noise';
 import { Biome, BIOME_COUNT, POND, AREA } from './Biomes';
@@ -522,6 +523,10 @@ export class Flora {
     const geo = new THREE.CircleGeometry(0.09, 5); geo.rotateX(-Math.PI / 2);
     const N = Math.round(2200 * AREA);
     const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.9, side: THREE.DoubleSide });
+    // polish (Dec 7, winter): the Autumn Woods floor stayed carpeted in bright orange / red leaves on the snow. Under
+    // snow (shared snowK) ~80% of the litter is buried: those instances collapse to a point in the vertex stage (no
+    // fragments, same draw / pipeline); a few late leaves stay on top. Other seasons are unchanged (snowK = 0).
+    mat.positionNode = select(hash(instanceIndex).lessThan(snowK.mul(0.88)), vec3(0), positionLocal);
     const im = new THREE.InstancedMesh(geo, mat, N);
     const cols = ['#e8562e', '#f2a12e', '#d9432a', '#f5c242', '#b8322a'].map((c) => new THREE.Color(c));
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(1, 1, 1.6), p = new THREE.Vector3();
