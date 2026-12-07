@@ -37,7 +37,8 @@ export const waterK = uniform(0);
 
 const LUM = vec3(0.3, 0.59, 0.11);
 /** colour multiplier for vertex-coloured foliage: recolours green leaves (keeping their light/dark), frosts tops */
-export function seasonFoliage() {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function seasonFoliage(warmLeaf: any = null) {
   // polish Dec 2: vertexColor() is a vec4 node; dot() with the vec3 LUM padded LUM with w = 1.0, so `lum` came out
   // ~1 too bright and the recolour/frost multipliers hit their clamps (washed-out autumn, lime "winter" canopies).
   // Use the rgb part. (seasonGround below was tuned against the padded value and is left as is.)
@@ -53,7 +54,18 @@ export function seasonFoliage() {
   const top = smoothstep(-0.05, 0.5, normalWorld.y.add(n.mul(0.3))).mul(snowK);
   const snowMul = clamp(vec3(0.95, 0.97, 1).div(vc.max(0.04)), 0, 8);
   const frostMul = clamp(vec3(0.82, 0.88, 0.98).mul(lum.mul(0.9).add(0.28)).div(vc.max(0.04)), 0, 8);
-  return mix(mix(leafMul, frostMul, snowK.mul(0.45)), snowMul, top);
+  const base = mix(mix(leafMul, frostMul, snowK.mul(0.45)), snowMul, top);
+  if (!warmLeaf) return base;
+  // polish (Dec 7): non-green leaves (Autumn Woods maples, birch gold, autumn bushes; `warmLeaf` mask from the flora
+  // material) skipped the winter leaf recolour, and the clamped multipliers can't pull a saturated yellow / red (blue
+  // ~0) toward grey, so in winter they stood out as rust / ochre blobs among the frosted oaks. Under snow they now
+  // blend to an absolute frosted-sage target (the theme's leaf palette + the same frost as the oaks, capped brightness),
+  // keeping ~28% of their own hue, and their snow caps are white. Autumn / summer (snowK = 0) are untouched.
+  const wl = lum.min(0.42);
+  const warmTgt = mix(tgt.mul(wl.div(tl)).mul(1.15), vec3(0.82, 0.88, 0.98).mul(wl.mul(0.9).add(0.28)), 0.45);
+  const warmMul = mix(vc, warmTgt, 0.72).div(vc.max(0.01));
+  const warmSnow = vec3(0.95, 0.97, 1).div(vc.max(0.01)); // unclamped: a red / gold leaf's snow cap is white, not pink
+  return mix(base, mix(warmMul, warmSnow, top), warmLeaf.mul(snowK.min(1)));
 }
 /** colour multiplier for terrain grass areas (mask = grass weight, n = low-freq noise for patchy snow) */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

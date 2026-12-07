@@ -57,7 +57,12 @@ export function floraMaterial(opts: { rough?: number; side?: THREE.Side } = {}) 
   // bark vs leaf: greens get SSS; trunks get deeper contrast
   const green = smoothstep(0.02, 0.12, vc.y.sub(vc.x.max(vc.z)));
   const barkMul = mix(vec3(0.78, 0.7, 0.62), vec3(1.05, 1.04, 1.0), green);
-  const season = seasonFoliage();
+  // warm (orange / red / gold, not pink / blue) saturated leaf parts that sway: maple / birch / autumn-bush canopies.
+  // Trunks don't sway; pink blossoms, berries and hibiscus have blue > green; bark-brown palm trunks are under-saturated.
+  const vmax = vc.x.max(vc.y).max(vc.z), vmin = vc.x.min(vc.y).min(vc.z);
+  const warmLeaf = smoothstep(0.0, 0.04, sway).mul(step(sway, 1.25)).mul(float(1).sub(green))
+    .mul(smoothstep(-0.03, 0.0, vc.y.sub(vc.z))).mul(smoothstep(0.55, 0.7, vmax.sub(vmin).div(vmax.max(0.01))));
+  const season = seasonFoliage(warmLeaf);
   // polish (Dec 6, winter): the tall meadow / alpine flowers (sunflowers, lupines, foxgloves) kept their full summer
   // yellow / purple / pink blooms standing in the snow. Under snow (shared snowK) their bloom parts (sway flag
   // Plants.BLOOM) dry to a faded seed-head tan, keeping a hint of colour and their light / dark; other seasons and every
