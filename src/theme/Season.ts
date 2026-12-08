@@ -80,7 +80,12 @@ export function seasonGround(mask: any, n: any) {
   // strength (winter 0.9 → bare patches ~45% frosted, autumn 0.45 → ~20%, summer 0.15 → ~7%), so grass still shows
   // through the snow, just muted.
   const k = groundK.mul(mask).mul(smoothstep(-0.55, 0.15, n.add(groundK.mul(0.3))).max(groundK.mul(0.5)));
-  return mix(vec3(1), recol, k);
+  // polish (Dec 7): the Autumn Woods floor (gold / rust vertex colour, blue ~0.04) can't reach the snow colour through
+  // the clamped multiplier above (blue capped at 8x), so in winter it stayed olive-yellow next to the white meadow.
+  // Warm (red > green) ground under snow uses the same target with a wider clamp; green ground is unchanged.
+  const warm = smoothstep(0.03, 0.1, vc.x.sub(vc.y)).mul(snowK.min(1));
+  const recolW = clamp(gc.mul(lum.div(tl).mul(0.6).add(0.4)).div(vc.rgb.max(0.01)), 0, 30);
+  return mix(vec3(1), mix(recol, recolW, warm), k);
 }
 
 const tmpC = new THREE.Color(), tmpV = new THREE.Vector3();
